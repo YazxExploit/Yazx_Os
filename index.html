@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YAZX_OS | MASTER NAVIGATOR v5.1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=JetBrains+Mono:wght@300;500&display=swap');
+        
+        body { background: #010103; color: #f8fafc; font-family: 'JetBrains Mono', monospace; scroll-behavior: smooth; overflow-x: hidden; margin: 0; }
+        
+        /* Matrix Background */
+        #matrix-canvas { position: fixed; top: 0; left: 0; z-index: -1; opacity: 0.15; }
+
+        .neon-blue { color: #00ffff; text-shadow: 0 0 12px rgba(0, 255, 255, 0.8); }
+        
+        /* Compact Controls */
+        .top-controls { position: fixed; top: 10px; right: 10px; z-index: 9999; display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
+        .small-btn { background: rgba(0, 255, 255, 0.05); border: 1px solid rgba(0, 255, 255, 0.3); color: #00ffff; padding: 6px 12px; border-radius: 6px; font-size: 0.65rem; font-weight: bold; cursor: pointer; backdrop-filter: blur(10px); text-transform: uppercase; transition: 0.3s; display: flex; align-items: center; gap: 5px; }
+        .small-btn:hover { background: rgba(0, 255, 255, 0.2); border-color: #00ffff; }
+
+        .glass-card { background: rgba(10, 15, 28, 0.85); backdrop-filter: blur(15px); border: 1px solid rgba(0, 255, 255, 0.15); border-radius: 20px; padding: 1.5rem; margin-bottom: 1.5rem; }
+        
+        .video-container { width: 100%; max-width: 450px; margin: 20px auto; border: 1px solid #00ffff; border-radius: 15px; overflow: hidden; background: #000; box-shadow: 0 0 20px rgba(0, 255, 255, 0.1); }
+        video { width: 100%; height: auto; display: block; object-fit: contain; }
+        
+        .page-view { display: none; padding-bottom: 50px; position: relative; z-index: 10; }
+        .page-active { display: block !important; animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .btn-giant { background: #00ffff; color: #000; font-weight: 900; padding: 1rem; border-radius: 12px; width: 100%; margin-bottom: 1.5rem; border: none; cursor: pointer; text-transform: uppercase; font-family: 'Orbitron'; font-size: 0.8rem; }
+        .materi-box { background: rgba(0, 0, 0, 0.8); padding: 1.8rem; border-radius: 15px; border-left: 4px solid #00ffff; }
+        
+        h1, h2 { font-family: 'Orbitron', sans-serif; letter-spacing: 2px; }
+        h4 { color: #00ffff; font-weight: bold; margin-bottom: 1rem; border-bottom: 1px solid rgba(0,255,255,0.1); padding-bottom: 8px; }
+        .text-detail { font-size: 0.9rem; line-height: 1.8; color: #cbd5e1; text-align: justify; }
+
+        .footer-btn { background: rgba(0, 255, 255, 0.1); border: 1px solid #00ffff; color: #00ffff; width: 100%; padding: 15px; border-radius: 12px; font-family: 'Orbitron'; font-size: 0.7rem; font-weight: bold; cursor: pointer; transition: 0.3s; margin-top: 20px; margin-bottom: 50px; }
+        .footer-btn:hover { background: #00ffff; color: #000; }
+    </style>
+</head>
+<body onclick="initAudio()">
+
+    <canvas id="matrix-canvas"></canvas>
+
+    <div id="ui-controls" class="top-controls">
+        <button id="musicBtn" class="small-btn" onclick="togglePlayPause(event)">
+            <i class="fas fa-play"></i> MUSIC
+        </button>
+        <button id="nextBtn" class="small-btn" onclick="nextTrack(event)">
+            <i class="fas fa-forward"></i> NEXT
+        </button>
+        <button class="small-btn" onclick="reportBug()">
+            <i class="fas fa-headset"></i> SUPPORT
+        </button>
+    </div>
+
+    <audio id="mainAudio" loop></audio>
+
+    <div id="view-dashboard" class="page-view page-active max-w-md mx-auto pt-8">
+        <header class="text-center mb-6">
+            <h1 class="text-3xl font-black neon-blue">YAZX_OS</h1>
+            <p class="text-[9px] text-cyan-400 tracking-[0.4em] uppercase mt-1">Matrix Protocol v5.1</p>
+        </header>
+        <div class="video-container">
+            <video autoplay loop muted playsinline>
+                <source src="https://files.catbox.moe/hypelu.mp4" type="video/mp4">
+            </video>
+        </div>
+        
+        <nav class="grid grid-cols-1 gap-3" id="menu-grid"></nav>
+
+        <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="footer-btn">
+            <i class="fas fa-chevron-up mr-2"></i> RETURN TO TOP
+        </button>
+    </div>
+
+    <div id="materi-area"></div>
+
+    <script>
+        // Matrix Animation
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const letters = "YAZX01";
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+        function drawMatrix() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#00ffff";
+            ctx.font = fontSize + "px monospace";
+            for (let i = 0; i < drops.length; i++) {
+                const text = letters.charAt(Math.floor(Math.random() * letters.length));
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 50);
+
+        const titles = ["", "Apa Itu HTML, CSS, Dan JS", "Fundamental Trio", "Ekosistem & Analogi", "Blueprint Dev", "Arsitektur Logika JS", "Future & Security", "Modern Frameworks", "Database System", "Deployment & Cloud", "API & Interconnection", "Git Version Control", "GitHub Collaboration", "Terminal & CLI Mastery", "Package Manager (NPM)", "Markdown Documentation", "Environment Variables", "Code Editor Mastery", "Debugging Logic", "Chrome DevTools", "Web Standards & W3C", "CSS Flexbox Layout", "CSS Grid Mastery", "SASS/SCSS Power", "Responsive Design", "Web Fonts & Typography", "SVG Animation", "Browser Storage", "Form Validation", "Fetch API", "Async/Await Logic", "React.js Fundamentals", "Vue.js Essentials", "State Management", "Component Architecture", "Next.js SEO Power", "Tailwind CSS Design", "Single Page App (SPA)", "API Integration", "JSON Data Handling", "Hooks & Reusability", "Unit Testing Intro", "Progressive Web Apps", "Web Performance", "Clean Code Ethics", "SEO Optimization", "Accessibility (a11y)", "Web Vitals", "Image Optimization", "Mobile-First Design", "Node.js Fundamentals", "Express Engine", "SQL vs NoSQL", "MongoDB Mastery", "Authentication JWT", "Password Hashing", "CRUD Operations", "REST API Design", "Middleware Logic", "Server-Side Rendering", "Microservices Intro", "Web Sockets (Realtime)", "GraphQL Basics", "Docker Containers", "CI/CD Pipelines", "Cloud Storage AWS", "Serverless Functions", "Firebase Mastery", "Linux Server Basics", "Nginx Configuration", "Cyber Security SSL", "CORS & Web Safety", "DDoS Protection", "SQL Injection Safety", "Cross-Site Scripting (XSS)", "Data Encryption", "OAuth Integration", "Rate Limiting", "Web Firewall", "Penetration Testing Basics", "Artificial Intelligence Web", "OpenAI API Mastery", "Machine Learning Intro", "Web Speech API", "Computer Vision Web", "Natural Language Processing", "Blockchain Internet", "Smart Contracts Intro", "Web3.js Integration", "Internet of Things (IoT)", "Performance Benchmarking", "Global CDN System", "Memory Leak Prevention", "Advanced Math in JS", "Game Dev in Web", "Virtual Reality (WebXR)", "System Architecture", "Scalability Strategy", "Final Project Blueprint", "The Path of Mastery"];
+
+        const playlist = [
+            "https://files.catbox.moe/ho2he1.mp3",
+            "https://files.catbox.moe/xng862.mp3",
+            "https://files.catbox.moe/8rjj1f.m4a"
+        ];
+        let currentTrack = 0;
+        let isPlaying = false;
+        let lastScrollY = 0; 
+        const player = document.getElementById('mainAudio');
+        player.src = playlist[currentTrack];
+
+        function initAudio() {}
+        
+        function togglePlayPause(e) {
+            e.stopPropagation();
+            if(isPlaying) {
+                player.pause();
+                document.getElementById('musicBtn').innerHTML = '<i class="fas fa-play"></i> MUSIC';
+            } else {
+                player.play();
+                document.getElementById('musicBtn').innerHTML = '<i class="fas fa-pause"></i> PAUSE';
+            }
+            isPlaying = !isPlaying;
+        }
+
+        function nextTrack(e) {
+            e.stopPropagation();
+            currentTrack = (currentTrack + 1) % playlist.length;
+            player.src = playlist[currentTrack];
+            if(isPlaying) player.play();
+        }
+
+        // Updated Support Function
+        function reportBug() {
+            const email = "yazxkhususbisnis@gmail.com";
+            const subject = encodeURIComponent("Saran Fitur / Report Bug - YAZX_OS");
+            const body = encodeURIComponent("Hai Yazx Saya Mau Saran Fitur/Report Bug [tulis keterangan] Terimakasih🙏");
+            window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
+        }
+
+        function getContent(index) {
+            const genericDescriptions = [
+                "Fokus utama pilar ini adalah optimalisasi performa dan efisiensi kode secara mendalam. Implementasi yang tepat akan meningkatkan kepuasan pengguna melalui kecepatan akses yang maksimal.",
+                "Standar industri profesional mengharuskan setiap baris kode mudah dibaca dan dipelihara. Pilar ini mengajarkan etika penulisan kode yang akan bertahan lama meskipun tren teknologi terus berganti.",
+                "Integrasi sistem keamanan tingkat lanjut menjadi poin inti guna melindungi privasi data. Penguasaan teknik enkripsi akan membuat aplikasi lo dipercaya oleh jutaan orang.",
+                "Skalabilitas menjadi fokus utama dalam arsitektur sistem. Bagaimana sebuah sistem tetap stabil saat menangani jutaan permintaan data secara bersamaan adalah tantangan teknis kelas dunia."
+            ];
+            let detail = `Pilar <b>${titles[index]}</b> merupakan bagian integral dari YAZX_OS. ${genericDescriptions[index % 4]} Penguasaan poin ini akan memberikan keunggulan kompetitif bagi lo di pasar kerja global. Fokus pada detail implementasi agar sistem yang lo bangun memiliki kualitas bintang lima.`;
+            return `<h4>Pilar #${index}: ${titles[index]}</h4><p class="text-detail">${detail}</p>`;
+        }
+
+        const grid = document.getElementById('menu-grid');
+        const area = document.getElementById('materi-area');
+        const controls = document.getElementById('ui-controls');
+
+        for (let i = 1; i <= 100; i++) {
+            grid.innerHTML += `<div onclick="goToMateri('m${i}')" class="glass-card cursor-pointer border-l-4 border-cyan-500 py-3 px-4 hover:bg-cyan-900/20 transition"><h3 class="font-bold text-[10px] uppercase tracking-wider"><span class="text-cyan-500 mr-2">${i}.</span> ${titles[i]}</h3></div>`;
+            area.innerHTML += `<div id="m${i}" class="page-view max-w-2xl mx-auto pt-8 px-4"><button onclick="backToHome()" class="btn-giant">BACK TO DASHBOARD</button><div class="glass-card"><h2>${titles[i]}</h2><div class="materi-box">${getContent(i)}</div></div></div>`;
+        }
+
+        function goToMateri(id) {
+            lastScrollY = window.scrollY; 
+            document.querySelectorAll('.page-view').forEach(v => v.classList.remove('page-active'));
+            document.getElementById(id).classList.add('page-active');
+            controls.style.display = "none";
+            player.pause();
+            window.scrollTo(0,0);
+        }
+
+        function backToHome() {
+            document.querySelectorAll('.page-view').forEach(v => v.classList.remove('page-active'));
+            document.getElementById('view-dashboard').classList.add('page-active');
+            controls.style.display = "flex";
+            window.scrollTo({ top: lastScrollY, behavior: 'instant' });
+            if(isPlaying) player.play();
+        }
+    </script>
+</body>
+</html>
